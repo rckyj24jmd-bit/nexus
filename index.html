@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus — Нейрореконструкция</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#181930;font:15px Arial,sans-serif;--v:#6546ed}header,.row,button,.brand{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}header{height:74px;border-bottom:1px solid #e3e5ee;background:white;padding:0 max(5%,(100vw - 1200px)/2)}.brand{font:bold 26px Arial;letter-spacing:-1px}.brand svg{width:37px;height:37px}button{border:1px solid #dee0eb;background:white;color:inherit;padding:0 16px;height:42px;font:bold 14px Arial;cursor:pointer;border-radius:11px;justify-content:center;transition:.18s}button:hover{background:#eeeaff;color:var(--v)}button:active{transform:scale(.97)}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.primary{color:white;background:var(--v);border:0;height:48px;padding:0 21px;box-shadow:0 4px 10px #6044d724}.primary:hover{color:white;background:#5234ce}main{width:90%;max-width:1200px;margin:38px auto}h1{font-size:clamp(23px,3vw,36px);letter-spacing:-1.3px;margin:0 0 9px}p,small,footer{color:#70758c;line-height:1.5;margin:0}section,dialog{background:white;border:1px solid #e1e3ed;border-radius:22px;padding:24px;box-shadow:0 5px 16px #22244d05;margin-top:24px}.views>*{min-width:0}.views{display:grid;grid-template-columns:1fr 17% 1fr;align-items:end}h3{margin:0;font-size:17px;display:flex;gap:9px;align-items:center}h3 svg{color:var(--v)}.cap{height:35px;margin-bottom:12px}.cap span,output,#count{font:13px monospace;color:#757a90}.pane{width:100%;background:#060d20;border-radius:15px;overflow:hidden;aspect-ratio:1.36;position:relative;cursor:zoom-in}.pane canvas,#flow{width:100%;height:100%;display:block;object-fit:contain}.pane button{position:absolute;bottom:12px;right:12px;padding:8px;height:auto;color:white;background:#111a33a6;border-color:#ffffff55}.bridge{width:100%;position:relative;aspect-ratio:.557;align-self:end}#flow{position:absolute}.bridge small{position:absolute;bottom:7%;width:100%;text-align:center;color:var(--v);font-size:13px}.bar{height:7px;background:#ececf6;border-radius:8px;overflow:hidden;margin-top:12px}#fill{height:100%;background:linear-gradient(90deg,#6546ed,#a38aff);transition:width .12s}.actions{margin-top:24px;gap:20px}.actions .primary{min-width:166px}#progress{flex:1}#state{font-size:14px;font-weight:bold}#percent,output{color:var(--v);font-weight:bold}.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;margin:25px 0 6px}label{font-size:14px;font-weight:bold}output{padding:5px 9px;background:#f1eeff;border-radius:7px}input{width:100%;accent-color:var(--v);margin:18px 0 6px;cursor:pointer}footer{margin-top:20px;font-size:13px;text-align:center}dialog{margin:auto;max-width:min(92vw,510px);color:inherit}dialog::backdrop{background:#101026a8}dialog p{margin:18px 0}#zoom{max-width:95vw;padding:12px}#zoom img{display:block;max-height:76vh;max-width:86vw;margin-top:10px}.drag{outline:3px dashed var(--v)}#err{color:#bf324c}
+@media(max-width:800px){main{width:94%;margin:22px auto}section{padding:14px;margin-top:16px}.actions{gap:9px;flex-wrap:wrap}#progress{order:-1;flex-basis:100%}.actions .primary{flex:1;min-width:0}.intro{align-items:flex-start;flex-direction:column;gap:16px}.cap span,.bridge small{display:none}.settings{gap:15px;grid-template-columns:1fr;margin-top:16px}input{margin-top:8px}.cap{margin-bottom:4px}h3{font-size:14px}.views{grid-template-columns:1fr 12% 1fr}.bridge{aspect-ratio:.37}.pane button{padding:3px;bottom:4px;right:4px}header{height:60px}button{font-size:13px;padding:0 10px}h3 svg{width:15px}.actions .primary{padding:0 9px}#count{font-size:11px}.pane{border-radius:9px}}
+@media(max-width:490px){.cap h3 svg{display:none}.cap h3{font-size:13px}.pane{aspect-ratio:.96}.bridge{aspect-ratio:.26}.intro p{font-size:14px}.actions button{height:42px}.actions .primary{font-size:12px}#state{font-size:12px}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 40 40" style="stroke:#6546ed;stroke-width:4"><path d="M5 31V10Q5 3 10 9L30 31Q35 37 35 30V9M13 31V23M27 9V17"/></svg>Nexus</div><button id="info" data-i="help">Как это работает?</button></header>
+<main><div class="row intro"><div><h1>Нейрореконструкция</h1><p>Загрузите изображение и наблюдайте, как нейросеть воссоздаёт его с нуля.</p></div><button id="upload" class="primary" data-i="up">Загрузить фото</button></div>
+<input type="file" id="file" hidden accept="image/*"><p id="err" role="alert"></p>
+<section id="studio">
+<div class="views">
+<div><div class="row cap"><h3 data-i="photo">Оригинал</h3><span id="size"></span></div><div class="pane"><canvas id="src"></canvas><button data-i="zoom" aria-label="Увеличить оригинал"></button></div></div>
+<div class="bridge"><canvas id="flow"></canvas><small id="nodes"></small></div>
+<div><div class="row cap"><h3 data-i="star">Реконструкция</h3><span id="res"></span></div><div class="pane"><canvas id="dst"></canvas><button data-i="zoom" aria-label="Увеличить результат"></button></div></div>
+</div>
+<div class="row actions"><button class="primary" id="run"></button><button id="reset" data-i="reset" title="Начать заново" aria-label="Начать заново"></button>
+<div id="progress"><div class="row"><span id="state"></span><span id="count"></span><b id="percent"></b></div><div class="bar"><div id="fill"></div></div></div>
+<button id="save" data-i="down">Скачать PNG</button></div>
+</section>
+<section><h3 data-i="tune">Параметры обучения</h3><div class="settings">
+<label><span class="row">Скорость<output id="s"></output></span><input id="speed" type="range" min="0" max="5" value="2"></label>
+<label><span class="row">Детализация<output id="d"></output></span><input id="detail" type="range" min="0" max="5" value="3"></label>
+<label><span class="row">Эпохи на уровень<output id="e"></output></span><input id="epochs" type="range" min="2" max="40" value="12"></label>
+</div></section>
+<footer>Всё работает на вашем устройстве. Фото можно перетащить в окно или вставить через Ctrl + V.</footer>
+</main>
+<dialog id="about"><h3>Как учится Nexus</h3><p>Сеть получает координаты точки и предсказывает три значения цвета RGB. Каждый нейрон отвечает за небольшой участок. Чем ближе точка к его центру, тем больше его вклад.</p><p>За одну эпоху сеть сравнивает прогноз со всеми пикселями и корректирует веса по ошибке. Сначала работает редкая сетка, затем добавляются более плотные уровни для мелких деталей. Схема между окнами условно показывает передачу сигнала.</p><p>Скорость меняет темп показа. Детализация ограничивает длинную сторону результата. Изменение детализации или числа эпох запускает обучение заново. Прозрачные участки получают тёмный фон.</p><button class="primary" onclick="this.parentNode.close()">Понятно</button></dialog>
+<dialog id="zoom"><div class="row"><b id="caption"></b><button onclick="this.closest('dialog').close()">Закрыть ×</button></div><img id="big" alt="Увеличенное изображение"></dialog>
+<script>
+const $=id=>document.getElementById(id),paths={
+help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17v.1',
+up:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',down:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',
+photo:'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M15 8h.1',
+star:'M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q10 12 10 3M19 2v6m-3-3h6',
+zoom:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',reset:'M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6',
+tune:'M2 7h5m4 0h11M2 17h11m4 0h5M7 5h4v4H7zM13 15h4v4h-4z',
+play:'M6 4l13 8-13 8z',pause:'M8 5v14M16 5v14'}
+const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)))
+const src=$('src'),dst=$('dst'),ctx=src.getContext('2d'),out=dst.getContext('2d'),flow=$('flow'),f=flow.getContext('2d')
+$('info').onclick=()=>$('about').showModal()
+document.querySelectorAll('.pane').forEach((el,i)=>el.onclick=()=>{
+ $('caption').textContent=i?'Реконструкция':'Оригинал'
+ $('big').src=el.firstChild.toDataURL();$('zoom').showModal()
+})
+// Procedural bioluminescent jellyfish sample
+function sample(){
+ src.width=1088;src.height=800
+ let c=ctx,seed=30,R=()=> (seed=seed*16807%2147483647)/2147483647
+ c.save();c.scale(2,2)
+ let bg=c.createRadialGradient(220,95,0,275,180,360)
+ bg.addColorStop(0,'#164786');bg.addColorStop(.65,'#06173a');bg.addColorStop(1,'#02091c');c.fillStyle=bg;c.fillRect(0,0,544,400)
+ for(let i=0;i<1400;i++){c.fillStyle='rgba(121,208,255,'+R()*.6+')';c.beginPath();c.arc(R()*544,R()*400,R()**6*1.6+.15,0,7);c.fill()}
+ c.translate(300,164);c.rotate(.32);c.globalCompositeOperation='lighter'
+ for(let i=0;i<165;i++){
+ let a=R()*2-1,b=R()*6,l=80+R()*290,j=i%5
+ c.beginPath()
+ for(let y=0;y<l;y+=2){
+ let x=a*116+Math.sin(y*.037+b)*(5+y*.048)+Math.sin(y*.025)*y*.19
+ if(j<3)x=a*53+Math.sin(y*.07+a*9)*14+Math.cos(y*.29+b)*R()*10+Math.sin(y*.025)*y*.19
+ c.lineTo(x,y+12+9*Math.sin(a*4))}
+ c.strokeStyle=j<3?'rgba(246,88,45,.18)':'rgba(255,154,91,.58)';c.lineWidth=j<3?R()*2:.65;c.stroke()
+ }
+ function bell(){
+ c.beginPath();for(let x=-126;x<=126;x++)c.lineTo(x,14-119*Math.sqrt(1-(x/126)**2))
+ for(let x=126;x>=-126;x--)c.lineTo(x,14+Math.cos(x*.15)*6+15*(1-(x/126)**2));c.closePath()}
+ bell();c.shadowColor='#ff5220';c.shadowBlur=65;c.fillStyle='#ab3215';c.fill();c.shadowBlur=0;c.strokeStyle='#ffb772';c.lineWidth=3;c.stroke()
+ c.clip()
+ for(let i=0;i<480;i++){
+ let a=R()*2-1;c.beginPath();for(let y=-105;y<=38;y+=2)c.lineTo(a*(126*Math.sqrt(Math.max(0,1-((y-14)/119)**2)))+Math.sin(y*.09+a*8)*3,y)
+ c.strokeStyle='rgba(255,115,40,'+(.008+.065*Math.cos(a*16)**8)+')';c.lineWidth=R()*3;c.stroke()}
+ for(let i=0;i<4600;i++){c.fillStyle='rgba(255,169,94,'+R()*.55+')';c.fillRect(R()*260-130,R()*150-110,R()*2,R()*2)}
+ for(let i=0;i<50;i++){c.beginPath();for(let x=-128;x<=128;x++)c.lineTo(x,10+Math.sin(x*.115)*6+R()*6-i*.43+Math.cos(x*.03)*8);c.strokeStyle='#ff742315';c.stroke()}
+ c.restore()
+}
+const limits=[64,128,256,512,768,1024],rates=[.25,.5,1,2,4,8]
+let W,H,N,target,frame,pred,levels,layer,step,total,E,playing=false,rate,last=0,active=0,original,example=true
+function settings(){
+ rate=rates[$('speed').value];$('s').value=rate+'×'
+ $('d').value=limits[$('detail').value]+' px';$('e').value=$('epochs').value
+}
+function start(auto=true){
+ settings();E=+$('epochs').value
+ let scale=Math.min(1,limits[$('detail').value]/Math.max(src.width,src.height))
+ W=Math.max(1,Math.round(src.width*scale));H=Math.max(1,Math.round(src.height*scale));N=W*H
+ dst.width=W;dst.height=H
+ let tmp=document.createElement('canvas');tmp.width=W;tmp.height=H
+ let t=tmp.getContext('2d');t.imageSmoothingQuality='high';t.drawImage(src,0,0,W,H)
+ target=t.getImageData(0,0,W,H).data;frame=out.createImageData(W,H);pred=new Float32Array(3*N)
+ levels=[];for(let k=8;k<Math.max(W,H);k*=2)levels.push(k)
+ levels.push(Math.max(W,H));total=levels.length*E;step=active=0;playing=auto
+ $('size').textContent=(example?'Демо · ':'')+original;$('res').textContent=W+' × '+H
+ advance();draw();status()
+}
+// Fixed local basis neurons. Freeze earlier levels and fit the residual.
+// Each coordinate activates at most four units per level.
+function addLevel(k){
+ let w=Math.max(1,Math.round(k*W/Math.max(W,H))),h=Math.max(1,Math.round(k*H/Math.max(W,H)))
+ active+=w*h
+ layer={grad:new Float32Array(w*h*3),mass:new Float32Array(w*h),index:new Int32Array(N*4),phi:new Float32Array(N*4)}
+ let {index,phi,mass}=layer
+ for(let y=0,p=0;y<H;y++)for(let x=0;x<W;x++){
+ let u=x*(w-1)/Math.max(W-1,1),v=y*(h-1)/Math.max(H-1,1),i=Math.floor(u),j=Math.floor(v)
+ u-=i;v-=j
+ for(let m=0;m<4;m++,p++){
+ let a=Math.min(w-1,i+(m&1))+w*Math.min(h-1,j+(m>>1))
+ index[p]=a*3;phi[p]=(m&1?u:1-u)*(m&2?v:1-v);mass[a]+=phi[p]
+ }}
+}
+function advance(){
+ if(step>=total)return
+ if(step%E===0)addLevel(levels[Math.floor(step/E)])
+ let {grad,mass,index,phi}=layer;grad.fill(0)
+ for(let p=0;p<N;p++){
+ let q=3*p,r=target[4*p]-pred[q],g=target[4*p+1]-pred[q+1],b=target[4*p+2]-pred[q+2]
+ for(let j=4*p;j<4*p+4;j++){let i=index[j],v=phi[j];grad[i]+=v*r;grad[i+1]+=v*g;grad[i+2]+=v*b}
+ }
+ // Apply the normalized gradient to the cached RGB predictions.
+ for(let i=0;i<grad.length;i++)grad[i]*=.31/Math.max(.0001,mass[Math.floor(i/3)])
+ for(let p=0;p<N;p++){
+ let q=p*3
+ for(let j=p*4;j<p*4+4;j++){
+ let i=index[j],v=phi[j];pred[q]+=v*grad[i];pred[q+1]+=v*grad[i+1];pred[q+2]+=v*grad[i+2]
+ }}
+ step++;if(step===total)playing=false
+}
+function draw(){
+ let a=frame.data
+ for(let i=0;i<N;i++){a[i*4]=pred[i*3];a[i*4+1]=pred[i*3+1];a[i*4+2]=pred[i*3+2];a[i*4+3]=255}
+ out.putImageData(frame,0,0)
+ $('nodes').textContent=active.toLocaleString('ru')+' нейр.'
+ $('count').textContent='Эпоха '+step+' / '+total
+ $('fill').style.width=$('percent').textContent=Math.floor(step*100/total)+'%'
+}
+function status(){
+ let done=step===total
+ $('state').textContent=done?'Готово':playing?'Обучение':'На паузе'
+ $('run').innerHTML=playing?icon('pause')+'Пауза':icon('play')+(done?'Повторить':'Продолжить')
+}
+$('run').onclick=()=>{if(step===total)return start();playing=!playing;last=0;status()}
+$('reset').onclick=()=>start()
+$('speed').oninput=settings
+for(let id of ['detail','epochs']){$(id).oninput=settings;$(id).onchange=()=>start()}
+$('save').onclick=()=>{let a=document.createElement('a');a.href=dst.toDataURL();a.download='nexus-'+step+'.png';a.click()}
+$('upload').onclick=()=>$('file').click()
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''}
+let ticket=0
+async function load(file){
+ if(!file)return
+ let id=++ticket,url=URL.createObjectURL(file),img=new Image()
+ try{
+ img.src=url;await img.decode();if(id!==ticket)return
+ let w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,2048/Math.max(w,h))
+ if(!w||!h)throw Error()
+ original=w+' × '+h;example=false
+ src.width=Math.max(1,Math.round(w*k));src.height=Math.max(1,Math.round(h*k))
+ ctx.fillStyle='#060d20';ctx.fillRect(0,0,src.width,src.height);ctx.drawImage(img,0,0,src.width,src.height)
+ $('err').textContent='';start()
+ }catch{if(id===ticket)$('err').textContent='Не удалось открыть файл. Попробуйте PNG, JPEG или WebP.'}
+ finally{URL.revokeObjectURL(url)}
+}
+window.onpaste=e=>load(e.clipboardData.files[0])
+window.ondragover=e=>{e.preventDefault();$('studio').classList.add('drag')}
+window.ondragleave=e=>{if(!e.relatedTarget)$('studio').classList.remove('drag')}
+window.ondrop=e=>{e.preventDefault();$('studio').classList.remove('drag');load(e.dataTransfer.files[0])}
+flow.width=400;flow.height=720
+function network(time){
+ f.clearRect(0,0,400,720)
+ let cols=[4,6,8,6,4].map((n,i)=>Array.from({length:n},(_,j)=>[i*82+36,360+(j-(n-1)/2)*54]))
+ for(let i=1;i<5;i++)for(let [x,y] of cols[i-1])for(let [u,v] of cols[i]){
+ f.strokeStyle='rgba(104,74,240,.21)';f.lineWidth=1.8;f.beginPath();f.moveTo(x,y);f.lineTo(u,v);f.stroke()
+ let a=(time/1300+y*.047+v*.025)%1*4-i+1
+ if(a>0&&a<1){f.fillStyle='#7555ff';f.beginPath();f.arc(x+a*(u-x),y+a*(v-y),3,0,7);f.fill()}
+ }
+ for(let [x,y] of cols.flat()){f.fillStyle='#7555ff';f.beginPath();f.arc(x,y,10,0,7);f.fill();f.strokeStyle='#eeeaff';f.lineWidth=3;f.stroke()}
+}
+let tick=0
+function loop(now){
+ if(playing){
+ if(now-last>=150/rate){advance();draw();last=now;if(!playing)status()}
+ if(now-tick>32){network(now);tick=now}
+ }
+ requestAnimationFrame(loop)
+}
+sample();original='1088 × 800';start(false)
+while(step<49)advance()
+draw();network(0);requestAnimationFrame(loop)
+</script></html>
